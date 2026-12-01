@@ -42,9 +42,9 @@ def load_data():
         data = json.load(file)
     return data
 
-def save_data():
+def save_data(data):
     with open('patients.json', 'w') as f:
-        json.dump(data, f)
+        json.dump(data, f, indent=4)
 
 @app.get("/")
 def hello():
