@@ -1,14 +1,50 @@
 from tokenize import String
-
+from pydantic import BaseModel,Field,computed_field
+from fastapi.responses import JSONResponse
 from envs.langchain.Lib import json
 from fastapi import FastAPI, Path, HTTPException, Query
+from typing import Annotated,Literal
 
 app = FastAPI()
+# Pydantic model for patient data
+class Patient(BaseModel):
+    id: Annotated[str, Field(..., description="Unique identifier for the patient", example="P001")]
+    name: Annotated[str,Field(...,description='Name of the patient',example='John Doe')] 
+    city: Annotated[str,Field(...,description='City of the patient',example='New York')]
+    age: Annotated[int,Field(...,gt=0,lt=150,description='Age of the patient')]
+    gender: Annotated[Literal['male','female'],Field(...,description='Gender of the patient',example='male')]
+    height: Annotated[float,Field(...,gt=0,description='Height of the patient',example='175.5')]
+    weight: Annotated[float,Field(...,gt=0,description='Weight of the patient',example='70.0')]
+
+    @computed_field
+    @property
+    def bmi(self) -> float:
+        bmi = round(self.weight / ((self.height / 100) ** 2), 2)
+        return bmi
+
+    @computed_field
+    @property
+    def verdict(self) -> str:
+        if self.bmi < 18.5:
+            return 'Underweight'
+        elif 18.5 <= self.bmi < 25:
+            return 'Normal weight' 
+        elif self.bmi <30:
+            return 'Normal'
+        else:
+            return 'Overweight'
+
+
+## Retrive part (GET)
 
 def load_data():
     with open('patients.json', 'r') as file:
         data = json.load(file)
     return data
+
+def save_data():
+    with open('patients.json', 'w') as f:
+        json.dump(data, f)
 
 @app.get("/")
 def hello():
@@ -46,4 +82,29 @@ def sort_patients(sort_by: str = Query(...,description='Sort on the basis of hei
     sorted_data=sorted(data.values(), key=lambda x: x[sort_by], reverse=sort_order)
 
     return sorted_data
+
+
+
+## Create part (POST)
+
+@app.post('/create')
+def create_patient(patient: Patient):
+
+    # load existing data
+    data = load_data()
+    
+    # check if the patient already exists
+    if patient.id in data:
+        raise HTTPException(status_code=400, detail='Patient with this ID already exists')
+
+    # new patient add to the database
+    data[patient.id] = patient.model_dump(exclude=['id'])
+
+    # save into json file
+    save_data(data)
+
+    return JSONResponse(content={'message': 'Patient created successfully'}, status_code=201)
+
+
+
 
