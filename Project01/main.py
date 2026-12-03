@@ -102,7 +102,7 @@ def create_patient(patient: Patient):
 
     # save into json file
     save_data(data)
-
+    # return success message
     return JSONResponse(content={'message': 'Patient created successfully'}, status_code=201)
 
 
