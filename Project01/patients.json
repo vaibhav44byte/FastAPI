@@ -1,13 +1,13 @@
 {
     "P001": {
-        "name": "Ananya Verma",
+        "name": "kamla",
         "city": "Guwahati",
         "age": 28,
         "gender": "female",
         "height": 1.65,
         "weight": 90.0,
-        "bmi": 33.06,
-        "verdict": "Obese"
+        "bmi": 330578.51,
+        "verdict": "Overweight"
     },
     "P002": {
         "name": "Ravi Mehta",
@@ -31,13 +31,13 @@
     },
     "P004": {
         "name": "Arjun Verma",
-        "city": "Mumbai",
+        "city": "Ujjain",
         "age": 40,
         "gender": "male",
         "height": 1.8,
         "weight": 90.0,
-        "bmi": 27.78,
-        "verdict": "Normal"
+        "bmi": 277777.78,
+        "verdict": "Overweight"
     },
     "P005": {
         "name": "Neha Sinha",
@@ -48,15 +48,5 @@
         "weight": 75,
         "bmi": 31.22,
         "verdict": "Obese"
-    },
-    "P006": {
-        "name": "Vaibhav",
-        "city": "Ujjain",
-        "age": 20,
-        "gender": "male",
-        "height": 180.5,
-        "weight": 70.0,
-        "bmi": 21.49,
-        "verdict": "Normal weight"
     }
 }

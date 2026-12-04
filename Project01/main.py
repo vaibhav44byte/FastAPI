@@ -3,7 +3,7 @@ from pydantic import BaseModel,Field,computed_field
 from fastapi.responses import JSONResponse
 from envs.langchain.Lib import json
 from fastapi import FastAPI, Path, HTTPException, Query
-from typing import Annotated,Literal
+from typing import Annotated,Literal, Optional
 
 app = FastAPI()
 # Pydantic model for patient data
@@ -33,6 +33,15 @@ class Patient(BaseModel):
             return 'Normal'
         else:
             return 'Overweight'
+
+class PatientUpdate(BaseModel):
+    name: Annotated[Optional[str], Field(default=None)]
+    city: Annotated[Optional[str], Field(default=None)]
+    age: Annotated[Optional[int], Field(default=None, gt=0)]
+    gender: Annotated[Optional[Literal['male', 'female']], Field(default=None)]
+    height: Annotated[Optional[float], Field(default=None, gt=0)]
+    weight: Annotated[Optional[float], Field(default=None, gt=0)]
+
 
 
 ## Retrive part (GET)
@@ -104,6 +113,59 @@ def create_patient(patient: Patient):
     save_data(data)
     # return success message
     return JSONResponse(content={'message': 'Patient created successfully'}, status_code=201)
+
+
+
+## Update part (PUT)
+
+@app.put('/edit/{patient_id}')
+def update_patient(patient_id:str,patient_update: PatientUpdate):
+
+    # Load existing data
+    data = load_data()
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail='Patient not found')
+
+    # existing patient data
+    existing_patient_data = data[patient_id]
+
+    updated_patient_data = patient_update.model_dump(exclude_unset=True)
+
+
+    for key, value in updated_patient_data.items():
+        existing_patient_data[key] = value
+
+    #existing_patient_data -> pydantic object -> updated bmi + verdict 
+    Patient_obj = Patient(id=patient_id, **existing_patient_data)
+
+    #-> pydantic object -> dict
+    existing_patient_data = Patient_obj.model_dump(exclude=['id'])
+
+    # add this dict to data
+    data[patient_id] = existing_patient_data
+
+    #save data
+    save_data(data)
+
+    return JSONResponse(content={'message': 'Patient updated successfully'}, status_code=200)
+
+
+## Delete part (DELETE)
+
+@app.delete('/delete/{patient_id}')
+def delete_patient(patient_id: str):
+    #load data
+    data = load_data()
+
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail='Patient not found')
+
+    #delete patient
+    del data[patient_id]
+
+    save_data(data)
+
+    return JSONResponse(content={'message': 'Patient deleted successfully'}, status_code=200)
 
 
 
