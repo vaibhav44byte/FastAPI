@@ -1,7 +1,51 @@
-from fastapi import FastAPI, APIRouter
+from typing import Annotated
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from passlib.context import CryptContext
 
-router = APIRouter()
+from models import Users
+from database import SessionLocal  # Import SessionLocal from your database file
 
-@router.get('/auth/')
-async def get_user():
-    return {'user':'authenticated'}
+router = APIRouter(
+    prefix="/auth",
+    tags=["auth"]
+)
+
+bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Define get_db locally (or import it from database.py) instead of todos.py
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+db_dependency = Annotated[Session, Depends(get_db)]
+
+class CreateUserRequest(BaseModel):
+    username: str
+    email: str
+    first_name: str
+    last_name: str
+    password: str
+    role: str
+    phone_number: str
+
+@router.post("/")
+async def create_user(db: db_dependency, create_user_request: CreateUserRequest):
+    create_user_model = Users(
+        email=create_user_request.email,
+        username=create_user_request.username,
+        first_name=create_user_request.first_name,
+        last_name=create_user_request.last_name,
+        role=create_user_request.role,
+        hashed_password=bcrypt_context.hash(create_user_request.password),
+        is_active=True,
+        phone_number=create_user_request.phone_number
+    )
+    
+    db.add(create_user_model)
+    db.commit()
+    return create_user_model
